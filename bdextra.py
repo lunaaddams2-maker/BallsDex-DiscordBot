@@ -49,3 +49,10 @@ if __name__ == "__main__":
         print("Usage: ./bdextra.py <extra.toml>", file=sys.stderr)
         sys.exit(1)
     main(sys.argv[1])
+
+if __name__ == "__main__":
+    import os, subprocess, threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    H = type("H", (BaseHTTPRequestHandler,), {"do_GET": lambda s: (s.send_response(200), s.end_headers(), s.wfile.write(b"OK")), "log_message": lambda *a: None})
+    threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), H).serve_forever(), daemon=True).start()
+    subprocess.run(["/opt/venv/bin/python3", "-m", "ballsdex"])
