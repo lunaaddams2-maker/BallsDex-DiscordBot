@@ -15,3 +15,6 @@ SESSION_COOKIE_SECURE = True
 
 # Adds security headers to our HTTP responses, see admin_panel/middleware.py for details
 MIDDLEWARE.append("admin_panel.middleware.SecurityHeadersMiddleware")
+
+CSRF_TRUSTED_ORIGINS = ["https://github.dev", "https://*.app.github.dev"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

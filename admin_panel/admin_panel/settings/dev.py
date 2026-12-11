@@ -28,3 +28,6 @@ DEBUG_TOOLBAR_PANELS = [
 
 # Set DEBUG logging level
 LOGGING["loggers"]["root"]["level"] = "DEBUG"
+
+CSRF_TRUSTED_ORIGINS = ["https://github.dev", "https://*.app.github.dev"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
