@@ -93,13 +93,13 @@ class BaseBulkSelector(Container):
     header = TextDisplay("## Bulk selection")
     sep1 = Separator()
     balls = TextDisplay("Nothing selected yet")
-    balls_count = TextDisplay(f"-# 0 {settings.plural_collectible_name} selected")
+    balls_count = TextDisplay("-# 0 squares selected")
     sep2 = Separator(spacing=discord.SeparatorSpacing.large)
     description = TextDisplay("-# Use the drop-down menu below to select your items.")
 
     selector_row = ActionRow()
 
-    @selector_row.select(placeholder=f"Select {settings.plural_collectible_name}")
+    @selector_row.select(placeholder="Select squares")
     async def select(self, interaction: Interaction, select: Select):
         await interaction.response.defer()
         self.formatter.defaulted.update((int(x) for x in select.values))
