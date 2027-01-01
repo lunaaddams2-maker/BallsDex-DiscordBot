@@ -196,3 +196,74 @@ def _sp_attach_model_signals() -> None:
 
 
 _sp_attach_model_signals()
+
+
+def _sp_attach_social_signals() -> None:
+    try:
+        from django.db.models.signals import post_save, pre_save
+        from bd_models.models import Friendship, Player, Trade
+        from ballsdex.packages.squarepass.tracker import record_progress
+    except Exception:
+        return
+
+    def _on_player_pre_save(sender, instance, **kwargs):
+        if not instance.pk:
+            return
+        try:
+            old_money = (
+                Player.objects.filter(pk=instance.pk)
+                .values_list("money", flat=True)
+                .first()
+            )
+            if old_money is not None and instance.money < old_money:
+                spent = int(old_money - instance.money)
+                if spent > 0 and getattr(instance, "discord_id", None):
+                    record_progress(int(instance.discord_id), "spend_bux", spent)
+        except Exception:
+            pass
+
+    def _on_trade_created(sender, instance, created, **kwargs):
+        if not created:
+            return
+        try:
+            for attr in ("player1", "player2"):
+                pl = getattr(instance, attr, None)
+                uid = getattr(pl, "discord_id", None)
+                if uid:
+                    record_progress(int(uid), "trade_complete", 1)
+        except Exception:
+            pass
+
+    def _on_friendship_created(sender, instance, created, **kwargs):
+        if not created:
+            return
+        try:
+            for attr in ("player1", "player2"):
+                pl = getattr(instance, attr, None)
+                uid = getattr(pl, "discord_id", None)
+                if uid:
+                    record_progress(int(uid), "add_friend", 1)
+        except Exception:
+            pass
+
+    pre_save.connect(
+        _on_player_pre_save,
+        sender=Player,
+        dispatch_uid="squarepass_spend_bux_v1",
+        weak=False,
+    )
+    post_save.connect(
+        _on_trade_created,
+        sender=Trade,
+        dispatch_uid="squarepass_trade_complete_v1",
+        weak=False,
+    )
+    post_save.connect(
+        _on_friendship_created,
+        sender=Friendship,
+        dispatch_uid="squarepass_add_friend_v1",
+        weak=False,
+    )
+
+
+_sp_attach_social_signals()
