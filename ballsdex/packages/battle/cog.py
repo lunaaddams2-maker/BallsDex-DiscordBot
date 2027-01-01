@@ -358,3 +358,15 @@ class Battle(commands.Cog):
                 content=view.render(f"Both teams locked in! First turn: {view.challenger.mention} ({START_MP} MP)."),
                 view=view,
             )
+
+
+async def _sp_record_battle(winner_id: int, loser_id: int) -> None:
+    try:
+        from asgiref.sync import sync_to_async
+        from ballsdex.packages.squarepass.tracker import record_progress
+        fn = sync_to_async(record_progress)
+        await fn(winner_id, "battle_play", 1)
+        await fn(loser_id, "battle_play", 1)
+        await fn(winner_id, "battle_win", 1)
+    except Exception:
+        pass
