@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import random
-from TYPE_CHECKING import TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 import discord
 from asgiref.sync import sync_to_async
