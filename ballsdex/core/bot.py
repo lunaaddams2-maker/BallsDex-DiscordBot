@@ -65,6 +65,7 @@ DEFAULT_PACKAGES = (
     ("info", "ballsdex.packages.info"),
     ("money", "ballsdex.packages.money"),
     ("midnight_files", "ballsdex.packages.midnight_files"),
+    ("squarebux", "ballsdex.packages.squarebux"),
     ("players", "ballsdex.packages.players"),
     ("trade", "ballsdex.packages.trade"),
 )
