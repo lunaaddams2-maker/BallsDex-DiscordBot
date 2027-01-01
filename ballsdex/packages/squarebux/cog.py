@@ -58,27 +58,48 @@ def _claim_daily(user_id: int) -> tuple[bool, int, int]:
                 ON CONFLICT (user_id)
                 DO UPDATE SET last_reset_key = EXCLUDED.last_reset_key, last_amount = EXCLUDED.last_amount
                 """,
-                [_user_id, reset_key, amount],
+                [user_id, reset_key, amount],
             )
         player, _ = Player.objects.get_or_create(discord_id=user_id)
         Player.objects.filter(pk=player.pk).update(money=F("money") + amount)
     return True, amount, reset_ts
 
 
-class SquareBux(commands.GroupCog, group_name="squarebux", description="Daily Squarebux claims."):
+class SquareBux(commands.Cog):
     def __init__(self, bot: "BallsDexBot") -> None:
         self.bot = bot
 
-    @app_commands.command(name="daily", description="Claim 60-100 Squarebux (resets daily at 7 PM EST).")
+    async def cog_load(self) -> None:
+        existing = self.bot.tree.get_command("squarebux")
+        if isinstance(existing, app_commands.Group):
+            if existing.get_command("daily") is None:
+                existing.add_command(
+                    app_commands.Command(
+                        name="daily",
+                        description="Claim 60-100 Squarebux (resets daily at 7 PM EST).",
+                        callback=self.daily,
+                    )
+                )
+        else:
+            grp = app_commands.Group(name="squarebux", description="Daily Squarebux claims.")
+            grp.add_command(
+                app_commands.Command(
+                    name="daily",
+                    description="Claim 60-100 Squarebux (resets daily at 7 PM EST).",
+                    callback=self.daily,
+                )
+            )
+            self.bot.tree.add_command(grp)
+
     async def daily(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
         claimed, amount, reset_ts = await _claim_daily(interaction.user.id)
         if claimed:
             await interaction.followup.send(
-                f"You claimed **{amount} Squarebux**! Next reset: <t:{reset_ts}:R> (7:00 PM ESU)."
+                f"You claimed **{amount} Squarebux**! Next reset: <t:{reset_ts}:R> (7:00 PM EST)."
             )
         else:
             await interaction.followup.send(
-                f"You already claimed **{amount} Squarebux** today. Next reset: <t:{reset_ts}:R> (7:00 PM ESU).",
+                f"You already claimed **{amount} Squarebux** today. Next reset: <t:{reset_ts}:R> (7:00 PM EST).",
                 ephemeral=True,
             )
