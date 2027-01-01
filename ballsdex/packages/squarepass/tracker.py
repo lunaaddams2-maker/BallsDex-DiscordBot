@@ -166,3 +166,33 @@ def record_progress(user_id: int, task_key: str, amount: int = 1) -> int:
                             _grant_milestone_reward(user_id, lvl)
 
     return gained_xp
+
+
+def _sp_attach_model_signals() -> None:
+    try:
+        from django.db.models.signals import post_save
+        from bd_models.models import BallInstance
+        from ballsdex.packages.squarepass.tracker import record_progress
+    except Exception:
+        return
+
+    def _on_ball_created(sender, instance, created, **kwargs):
+        if not created:
+            return
+        try:
+            player = getattr(instance, "player", None)
+            uid = getattr(player, "discord_id", None)
+            if uid:
+                record_progress(int(uid), "catch_any", 1)
+        except Exception:
+            pass
+
+    post_save.connect(
+        _on_ball_created,
+        sender=BallInstance,
+        dispatch_uid="squarepass_catch_any_v1",
+        weak=False,
+    )
+
+
+_sp_attach_model_signals()
