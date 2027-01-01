@@ -209,6 +209,7 @@ class BattleView(discord.ui.View):
             self.ended = True
             loser = self.opponent if interaction.user.id == self.challenger.id else self.challenger
             await _finish_match(interaction.user.id, loser.id, self.wager)
+            await _sp_record_battle(interaction.user.id, loser.id)
             for item in self.children:
                 item.disabled = True
             await interaction.response.edit_message(
