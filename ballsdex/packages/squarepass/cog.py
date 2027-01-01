@@ -6,6 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 from django.db import connection, transaction
 
+from ballsdex.packages.squarepass import tracker  # noqa: F401
 from ballsdex.packages.squarepass.db import (
     DAILY_TASK_POOL,
     FREE_COST,
