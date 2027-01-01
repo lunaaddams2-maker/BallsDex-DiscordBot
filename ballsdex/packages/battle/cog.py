@@ -120,6 +120,7 @@ def _finish_match(winner_id: int, loser_id: int, wager: int) -> None:
     with transaction.atomic():
         if wager > 0:
             w_player, _ = Player.objects.get_or_create(discord_id=winner_id)
+            await _sp_record_battle(winner_id, loser_id)
             l_player, _ = Player.objects.get_or_create(discord_id=loser_id)
             Player.objects.filter(pk=w_player.pk).update(money=F("money") + wager)
             Player.objects.filter(pk=l_player.pk).update(money=F("money") - wager)
