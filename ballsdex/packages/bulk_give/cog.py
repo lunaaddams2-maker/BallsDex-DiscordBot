@@ -84,17 +84,10 @@ class BulkGiveCog(commands.Cog):
             )
             admin_grp.add_command(squares_grp)
 
-        bulk_grp = squares_grp.get_command("bulk")
-        if not isinstance(bulk_grp, app_commands.Group):
-            bulk_grp = app_commands.Group(
-                name="bulk", description="Bulk Square management."
-            )
-            squares_grp.add_command(bulk_grp)
-
-        if bulk_grp.get_command("give") is None:
-            bulk_grp.add_command(
+        if squares_grp.get_command("bulk_give") is None:
+            squares_grp.add_command(
                 app_commands.Command(
-                    name="give",
+                    name="bulk_give",
                     description="Give any amount of a Square (and optional special) to a player.",
                     callback=self.bulk_give,
                 )
