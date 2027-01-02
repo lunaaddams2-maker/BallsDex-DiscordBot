@@ -127,11 +127,8 @@ def _try_craft(user_id: int, square_ref: str, recipe: str) -> tuple[bool, str]:
 
     reward_special = _match_special(Special, recipe)
     if reward_special is None:
-        reward_name = "💎" if recipe == "garnet" else "Collector"
-        return (
-            False,
-            f"Special `{reward_name}` does not exist yet in your admin panel. Create it under Specials first.",
-        )
+        reward_name = "Garnet" if recipe == "garnet" else "Collector"
+        reward_special, _ = Special.objects.get_or_create(name=reward_name, defaults={"catch_phrase": reward_name, "rarity": 0.0, "hidden": True})
 
     state = _load_state()
     reqs: dict[str, int] = state["recipes"].get(recipe, {})
