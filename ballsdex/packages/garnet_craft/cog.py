@@ -258,11 +258,21 @@ async def _requirement_add_cmd(
     await interaction.response.send_message(msg, ephemeral=True)
 
 
+@sync_to_async
+def _fix_special_emojis() -> None:
+    from bd_models.models import Special
+    for n, e in (("Garnet", chr(0x1F48E)), ("Collector", chr(0x1F3C6))):
+        sp = Special.objects.filter(name__iexact=n).first()
+        if sp and not sp.emoji:
+            sp.emoji = e
+            sp.save(update_fields=["emoji"])
+
 class GarnetCraftCog(commands.Cog):
     def __init__(self, bot: "BallsDexBot") -> None:
         self.bot = bot
 
     async def cog_load(self) -> None:
+        await _fix_special_emojis()
         garnet_grp = self.bot.tree.get_command("garnet")
         if not isinstance(garnet_grp, app_commands.Group):
             garnet_grp = app_commands.Group(name="garnet", description="Garnet crafting commands.")
