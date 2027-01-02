@@ -173,10 +173,8 @@ def _try_craft(user_id: int, square_ref: str, recipe: str) -> tuple[bool, str]:
     if missing_lines:
         return (
             False,
-            f"Not enough unused copies of **{ball.country}** for **{reward_special.name}**:
-"
-            + "
-".join(missing_lines),
+            f"Not enough unused copies of **{ball.country}** for **{reward_special.name}**:\n"
+            + "\n".join(missing_lines),
         )
 
     with transaction.atomic():
@@ -188,8 +186,67 @@ def _try_craft(user_id: int, square_ref: str, recipe: str) -> tuple[bool, str]:
 
     return (
         True,
-        f"Crafted **1x {reward_special.name} {ball.country}**! None of your copies were removed, and the copies counted toward this craft are marked as used for **{recipe.title()}**.",
+        f"Crafted **1x {reward_special.name} {ball.country}!** None of your copies were removed, and the copies counted toward this craft are marked as used for **{recipe.title()}**.",
     )
+
+
+async def _square_ac(
+    interaction: discord.Interaction, current: str
+) -> list[app_commands.Choice[str]]:
+    rows = await _fetch_square_choices(current)
+    return [app_commands.Choice(name=name[:100], value=str(pk)) for name, pk in rows]
+
+
+async def _special_ac(
+    interaction: discord.Interaction, current: str
+) -> list[app_commands.Choice[str]]:
+    rows = await _fetch_special_choices(current)
+    return [app_commands.Choice(name=name[:100], value=val) for name, val in rows]
+
+
+@app_commands.command(
+    name="craft",
+    description="Craft a Garnet (💎) special for a Square without losing copies.",
+)
+@app_commands.describe(square="Choose the Square you want to craft Garnet for")
+@app_commands.autocomplete(square=_square_ac)
+async def _garnet_craft_cmd(interaction: discord.Interaction, square: str) -> None:
+    await interaction.response.defer(ephemeral=True)
+    _, msg = await _try_craft(interaction.user.id, square, "garnet")
+    await interaction.followup.send(msg, ephemeral=True)
+
+
+@app_commands.command(
+    name="craft",
+    description="Craft a Collector special for a Square without losing copies.",
+)
+@app_commands.describe(square="Choose the Square you want to craft Collector for")
+@app_commands.autocomplete(square=_square_ac)
+async def _collector_craft_cmd(interaction: discord.Interaction, square: str) -> None:
+    await interaction.response.defer(ephemeral=True)
+    _, msg = await _try_craft(interaction.user.id, square, "collector")
+    await interaction.followup.send(msg, ephemeral=True)
+
+
+@app_commands.command(
+    name="requirement_add",
+    description="Add or update a Garnet or Collector crafting requirement.",
+)
+@app_commands.default_permissions(administrator=True)
+@app_commands.describe(
+    recipe="Which craft recipe to edit",
+    special="Special name (or Regular copies)",
+    amount="Required unused amount (set 0 to remove)",
+)
+@app_commands.autocomplete(special=_special_ac)
+async def _requirement_add_cmd(
+    interaction: discord.Interaction,
+    recipe: Literal["garnet", "collector"],
+    special: str,
+    amount: app_commands.Range[int, 0],
+) -> None:
+    msg = await _update_requirement(recipe, special, amount)
+    await interaction.response.send_message(msg, ephemeral=True)
 
 
 class GarnetCraftCog(commands.Cog):
@@ -202,26 +259,16 @@ class GarnetCraftCog(commands.Cog):
             garnet_grp = app_commands.Group(name="garnet", description="Garnet crafting commands.")
             self.bot.tree.add_command(garnet_grp)
         if garnet_grp.get_command("craft") is None:
-            garnet_grp.add_command(
-                app_commands.Command(
-                    name="craft",
-                    description="Craft a Garnet (💎) special for a Square without losing copies.",
-                    callback=self.garnet_craft,
-                )
-            )
+            garnet_grp.add_command(_garnet_craft_cmd)
 
         collector_grp = self.bot.tree.get_command("collector")
         if not isinstance(collector_grp, app_commands.Group):
-            collector_grp = app_commands.Group(name="collector", description="Collector crafting commands.")
+            collector_grp = app_commands.Group(
+                name="collector", description="Collector crafting commands."
+            )
             self.bot.tree.add_command(collector_grp)
         if collector_grp.get_command("craft") is None:
-            collector_grp.add_command(
-                app_commands.Command(
-                    name="craft",
-                    description="Craft a Collector special for a Square without losing copies.",
-                    callback=self.collector_craft,
-                )
-            )
+            collector_grp.add_command(_collector_craft_cmd)
 
         admin_grp = self.bot.tree.get_command("admin")
         if not isinstance(admin_grp, app_commands.Group):
@@ -229,56 +276,9 @@ class GarnetCraftCog(commands.Cog):
             self.bot.tree.add_command(admin_grp)
         admin_garnet = admin_grp.get_command("garnet")
         if not isinstance(admin_garnet, app_commands.Group):
-            admin_garnet = app_commands.Group(name="garnet", description="Manage crafting requirements.")
+            admin_garnet = app_commands.Group(
+                name="garnet", description="Manage crafting requirements."
+            )
             admin_grp.add_command(admin_garnet)
         if admin_garnet.get_command("requirement_add") is None:
-            admin_garnet.add_command(
-                app_commands.Command(
-                    name="requirement_add",
-                    description="Add or update a Garnet or Collector crafting requirement.",
-                    callback=self.requirement_add,
-                )
-            )
-
-    async def square_ac(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[app_commands.Choice[str]]:
-        rows = await _fetch_square_choices(current)
-        return [app_commands.Choice(name=name[:100], value=str(pk)) for name, pk in rows]
-
-    async def special_ac(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[app_commands.Choice[str]]:
-        rows = await _fetch_special_choices(current)
-        return [app_commands.Choice(name=name[:100], value=val) for name, val in rows]
-
-    @app_commands.describe(square="Choose the Square you want to craft Garnet for")
-    @app_commands.autocomplete(square=square_ac)
-    async def garnet_craft(self, interaction: discord.Interaction, square: str) -> None:
-        await interaction.response.defer(ephemeral=True)
-        _, msg = await _try_craft(interaction.user.id, square, "garnet")
-        await interaction.followup.send(msg, ephemeral=True)
-
-    @app_commands.describe(square="Choose the Square you want to craft Collector for")
-    @app_commands.autocomplete(square=square_ac)
-    async def collector_craft(self, interaction: discord.Interaction, square: str) -> None:
-        await interaction.response.defer(ephemeral=True)
-        _, msg = await _try_craft(interaction.user.id, square, "collector")
-        await interaction.followup.send(msg, ephemeral=True)
-
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(
-        recipe="Which craft recipe to edit",
-        special="Special name (or Regular copies)",
-        amount="Required unused amount (set 0 to remove)",
-    )
-    @app_commands.autocomplete(special=special_ac)
-    async def requirement_add(
-        self,
-        interaction: discord.Interaction,
-        recipe: Literal["garnet", "collector"],
-        special: str,
-        amount: app_commands.Range[int, 0],
-    ) -> None:
-        msg = await _update_requirement(recipe, special, amount)
-        await interaction.response.send_message(msg, ephemeral=True)
+            admin_garnet.add_command(_requirement_add_cmd)
