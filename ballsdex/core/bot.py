@@ -68,6 +68,7 @@ DEFAULT_PACKAGES = (
     ("squarebux", "ballsdex.packages.squarebux"),
     ("battle", "ballsdex.packages.battle"),
     ("squarepass", "ballsdex.packages.squarepass"),
+    ("bulk_give", "ballsdex.packages.bulk_give"),
     ("players", "ballsdex.packages.players"),
     ("trade", "ballsdex.packages.trade"),
 )
