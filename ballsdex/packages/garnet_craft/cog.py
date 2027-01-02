@@ -16,7 +16,7 @@ DEFAULT_STATE = {
     "recipes": {
         "garnet": {
             "__regular__": 1000,
-            "new year 2027": 3,
+            "new years 2027": 3,
             "tree": 20,
             "snow": 5,
             "comet": 1,
