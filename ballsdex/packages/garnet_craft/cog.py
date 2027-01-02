@@ -128,7 +128,10 @@ def _try_craft(user_id: int, square_ref: str, recipe: str) -> tuple[bool, str]:
     reward_special = _match_special(Special, recipe)
     if reward_special is None:
         reward_name = "Garnet" if recipe == "garnet" else "Collector"
-        reward_special, _ = Special.objects.get_or_create(name=reward_name, defaults={"catch_phrase": reward_name, "rarity": 0.0, "hidden": True})
+        reward_special, _ = Special.objects.get_or_create(name=reward_name, defaults={"catch_phrase": reward_name, "rarity": 0.0, "hidden": False})
+        if reward_special.hidden:
+            reward_special.hidden = False
+            reward_special.save(update_fields=["hidden"])
 
     state = _load_state()
     reqs: dict[str, int] = state["recipes"].get(recipe, {})
@@ -175,7 +178,16 @@ def _try_craft(user_id: int, square_ref: str, recipe: str) -> tuple[bool, str]:
         )
 
     with transaction.atomic():
-        BallInstance.objects.create(ball=ball, player=player, special=reward_special)
+        if reward_special.hidden:
+            reward_special.hidden = False
+            reward_special.save(update_fields=["hidden"])
+        BallInstance.objects.create(
+            ball=ball,
+            player=player,
+            special=reward_special,
+            attack_bonus=0,
+            health_bonus=0,
+        )
 
     used_ids.update(picked_ids)
     state["used"][recipe][str(user_id)] = sorted(used_ids)
