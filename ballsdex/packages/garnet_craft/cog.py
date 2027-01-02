@@ -10,7 +10,7 @@ from discord.ext import commands
 if TYPE_CHECKING:
     from ballsdex.core.bot import BallsDexBot
 
-STATE_FILE = Path("/code/admin_panel/media/garnet_craft_state.json")
+STATE_FILE = Path("/tmp/garnet_craft_state.json")
 
 DEFAULT_STATE = {
     "recipes": {
